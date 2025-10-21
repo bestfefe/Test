@@ -24,29 +24,42 @@ function getLoaderForStyle(cssOptions) {
 }
 
 module.exports = {
-  stories: ['../stories/**/*.stories.@(js|jsx|ts|tsx)'],
+  stories: ['../src/components/**/*.stories.@(js|jsx|ts|tsx|vue)'],
   addons: ['@storybook/addon-links', '@storybook/addon-essentials'],
-  webpackFinal: (config) => {
-    config.resolve.alias['components_lib2'] = path.resolve(__dirname, '../components');
 
-    // less
+  webpackFinal: async (config) => {
+    // 别名配置
+    config.resolve.alias['components_lib2'] = path.resolve(
+      __dirname,
+      '../components'
+    );
+    config.resolve.alias['@'] = path.resolve(__dirname, '../src');
+
     config.module.rules.push({
       test: lessRegex,
       exclude: lessModuleRegex,
       use: getLoaderForStyle(),
     });
 
-    // less css modules
     config.module.rules.push({
       test: lessModuleRegex,
       use: getLoaderForStyle({ modules: true }),
     });
 
-    // svg modules
     config.module.rules.push({
       test: /\.svg$/,
       use: ['vue-loader', 'vue-svg-loader'],
     });
+
+    config.devServer = {
+      proxy: {
+        '/api': {
+          target: 'https://erp-dev.nbrowan.com',
+          changeOrigin: true,
+          pathRewrite: { '^/api': '/api' },
+        },
+      },
+    };
 
     return config;
   },
